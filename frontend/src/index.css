@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* ---- Claudio: Retro Terminal + Hand-Drawn Radio Console ---- */
+
+/* Hand-drawn border-radius */
+.hand-drawn {
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+.hand-drawn-sm {
+  border-radius: 125px 8px 110px 8px / 8px 110px 8px 125px;
+}
+
+/* Dashed border style for cards */
+.dashed-card {
+  border: 2px dashed rgba(249, 115, 22, 0.35);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+.dashed-card-sm {
+  border: 1.5px dashed rgba(63, 63, 70, 0.5);
+  border-radius: 125px 8px 110px 8px / 8px 110px 8px 125px;
+}
+
+.dashed-card-active {
+  border: 2px dashed rgba(249, 115, 22, 0.6);
+  border-radius: 125px 8px 110px 8px / 8px 110px 8px 125px;
+}
+
+/* CRT scanlines */
+.scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.04) 2px,
+    rgba(0, 0, 0, 0.04) 4px
+  );
+}
+
+/* CRT vignette */
+.crt-vignette::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.4) 100%);
+}
+
+/* Blinking cursor */
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.cursor-blink::after {
+  content: '▌';
+  animation: blink 1s infinite;
+  color: #22c55e;
+  margin-left: 2px;
+}
+
+/* Terminal font */
+.font-terminal {
+  font-family: 'Consolas', 'Courier New', 'Monaco', 'Menlo', monospace;
+  letter-spacing: 0.5px;
+}
+
+/* Neon glow effects */
+.glow-orange {
+  text-shadow: 0 0 8px rgba(249, 115, 22, 0.5), 0 0 20px rgba(249, 115, 22, 0.2);
+}
+
+.glow-green {
+  text-shadow: 0 0 8px rgba(34, 197, 94, 0.5), 0 0 20px rgba(34, 197, 94, 0.2);
+}
+
+.glow-yellow {
+  text-shadow: 0 0 6px rgba(234, 179, 8, 0.4);
+}
+
+/* Progress bar */
+.progress-bar {
+  background: linear-gradient(90deg, #f97316, #eab308, #22c55e);
+  box-shadow: 0 0 6px rgba(249, 115, 22, 0.3);
+}
+
+/* Label tag style */
+.label-tag {
+  font-family: 'Consolas', 'Courier New', 'Monaco', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(234, 179, 8, 0.7);
+}
+
+/* Minimal scrollbar */
+::-webkit-scrollbar {
+  width: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(249, 115, 22, 0.3);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(249, 115, 22, 0.5);
+}
+
+/* Button hover pulse */
+@keyframes pulse-border {
+  0%, 100% { border-color: rgba(249, 115, 22, 0.4); }
+  50% { border-color: rgba(249, 115, 22, 0.7); }
+}
+
+.btn-pulse:hover {
+  animation: pulse-border 1.5s infinite;
+}
+
+/* Mobile: safe area padding */
+@supports (padding: max(0px)) {
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}

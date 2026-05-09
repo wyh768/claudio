@@ -1,0 +1,15 @@
+{
+  "name": "claudio",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,frontend -c blue,green \"npm run dev -w server\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend && npm run build -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
