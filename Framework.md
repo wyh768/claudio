@@ -228,6 +228,10 @@ AI 响应格式:
 | GET | `/api/weather` | 天气数据（含 10 分钟缓存） |
 | GET | `/api/plan/today` | 今日音乐计划 |
 | POST | `/api/plan/generate` | AI 生成今日计划 |
+| POST | `/api/tts` | 文字转语音 |
+| GET | `/api/tts/file/:filename` | 获取语音文件 |
+| PUT | `/api/preferences` | 更新用户偏好 |
+| WebSocket | `/ws` | 实时状态推送 |
 
 ## 前端状态管理
 
@@ -282,11 +286,12 @@ npm run build
 
 ## 待扩展模块
 
-按 PRD 第二阶段规划，以下模块尚未实现:
+按 PRD 第三阶段规划，以下模块尚未实现:
 
 | 模块 | 文件 | 职责 |
 |------|------|------|
-| 天气 | `server/src/services/weather.ts` | OpenWeather API → Agent 上下文 |
-| 调度 | `server/src/services/scheduler.ts` | node-cron 定时播放 + 每日计划生成 |
-| TTS | `server/src/services/tts.ts` | Fish Audio 语音合成 |
-| WebSocket | `server/src/ws.ts` | 实时状态推送 |
+| 日程 | `server/src/services/calendar.ts` | 飞书日程 API → Agent 上下文 |
+| UPnP | `server/src/services/upnp.ts` | DLNA/UPnP 家庭音响推送 |
+| 情绪 | `server/src/services/emotion.ts` | 情绪识别与映射 |
+| 向量 | `server/src/services/vector.ts` | 本地向量数据库记忆 |
+| 周报 | `server/src/services/weekly.ts` | 每周音乐报告生成 |

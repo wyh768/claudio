@@ -134,3 +134,48 @@
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 }
+
+/* Mobile responsive improvements */
+@media (max-width: 480px) {
+  .dashed-card {
+    padding: 0.75rem;
+  }
+
+  .dashed-card-sm {
+    padding: 0.5rem;
+  }
+
+  /* Prevent zoom on input focus */
+  input[type="text"],
+  input[type="range"] {
+    font-size: 16px;
+  }
+}
+
+/* Swipe gesture hint animation */
+@keyframes swipe-hint {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+}
+
+.swipe-hint {
+  animation: swipe-hint 2s ease-in-out 2;
+}
+
+/* Touch-friendly button sizing */
+@media (pointer: coarse) {
+  button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Landscape adjustment */
+@media (orientation: landscape) and (max-height: 500px) {
+  .crt-vignette::before {
+    background: none;
+  }
+  .scanlines::after {
+    background: none;
+  }
+}

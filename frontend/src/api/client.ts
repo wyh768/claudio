@@ -105,3 +105,29 @@ export async function getSimilarSongs(songId: string) {
   if (!res.ok) throw new Error(`similar: ${res.status}`)
   return res.json()
 }
+
+export async function synthesizeTTS(text: string) {
+  const res = await fetch(`${BASE}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  if (!res.ok) throw new Error(`tts: ${res.status}`)
+  return res.json()
+}
+
+export async function getPreferences() {
+  const res = await fetch(`${BASE}/preferences`)
+  if (!res.ok) throw new Error(`preferences: ${res.status}`)
+  return res.json()
+}
+
+export async function updatePreferences(updates: Record<string, any>) {
+  const res = await fetch(`${BASE}/preferences`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  })
+  if (!res.ok) throw new Error(`preferences PUT: ${res.status}`)
+  return res.json()
+}

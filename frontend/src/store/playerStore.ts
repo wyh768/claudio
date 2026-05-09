@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { mockSongs, getMockResponse } from '../mock/data'
-import { fetchNowPlaying, play as apiPlay, pause as apiPause, nextSong as apiNext, prevSong as apiPrev, chat as apiChat, feedback as apiFeedback, setVolume as apiSetVolume } from '../api/client'
+import { fetchNowPlaying, play as apiPlay, pause as apiPause, nextSong as apiNext, prevSong as apiPrev, chat as apiChat, feedback as apiFeedback, setVolume as apiSetVolume, synthesizeTTS as apiTTS } from '../api/client'
 
 interface Song {
   id: string
@@ -29,6 +29,8 @@ interface PlayerStore {
   reason: string
   messages: ChatMessage[]
   isThinking: boolean
+  wsConnected: boolean
+  activeTab: 'player' | 'chat' | 'settings'
 
   initFromServer: () => Promise<void>
   play: () => Promise<void>
@@ -41,6 +43,9 @@ interface PlayerStore {
   sendMessage: (msg: string) => void
   like: () => void
   dislike: () => Promise<void>
+  setActiveTab: (tab: 'player' | 'chat' | 'settings') => void
+  initWebSocket: () => void
+  playTTS: (text: string) => void
 }
 
 export const usePlayerStore = create<PlayerStore>((set, get) => ({
@@ -60,6 +65,8 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     },
   ],
   isThinking: false,
+  wsConnected: false,
+  activeTab: 'player',
 
   initFromServer: async () => {
     try {
@@ -253,5 +260,120 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     set({ reason: `已记录不喜欢 — 减少 ${currentSong.name} 类似风格` })
     apiFeedback(currentSong.id, 'dislike').catch(() => {})
     await get().next()
+  },
+
+  setActiveTab: (tab) => {
+    set({ activeTab: tab })
+  },
+
+  initWebSocket: () => {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const wsUrl = `${protocol}//${window.location.host}/ws`
+    let ws: WebSocket | null = null
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+
+    const connect = () => {
+      try {
+        ws = new WebSocket(wsUrl)
+
+        ws.onopen = () => {
+          set({ wsConnected: true })
+          console.log('[WS] Connected to Claudio server')
+        }
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data)
+            switch (msg.type) {
+              case 'now_playing':
+                if (msg.payload.song) {
+                  set(state => ({
+                    currentSong: msg.payload.song,
+                    isPlaying: msg.payload.isPlaying ?? state.isPlaying,
+                    ...(msg.payload.reason ? { reason: msg.payload.reason } : {}),
+                  }))
+                } else if (msg.payload.isPlaying !== undefined) {
+                  set({ isPlaying: msg.payload.isPlaying })
+                }
+                break
+              case 'queue_update':
+                if (msg.payload.queue) {
+                  set({ queue: msg.payload.queue })
+                }
+                break
+              case 'agent_reply':
+                // Only add if not already the latest message
+                const store = get()
+                const lastMsg = store.messages[store.messages.length - 1]
+                if (!lastMsg || lastMsg.role !== 'agent' || lastMsg.content !== msg.payload.reply) {
+                  const agentMessage: ChatMessage = {
+                    id: `ws-agent-${Date.now()}`,
+                    role: 'agent',
+                    content: msg.payload.reply,
+                    reason: msg.payload.reason,
+                    timestamp: Date.now(),
+                  }
+                  set(state => ({ messages: [...state.messages, agentMessage] }))
+                }
+                break
+              case 'schedule_notify':
+                const notifyMsg: ChatMessage = {
+                  id: `sched-${Date.now()}`,
+                  role: 'agent',
+                  content: `到了${msg.payload.scene}时段，为你播放适合的音乐：${msg.payload.keyword}`,
+                  timestamp: Date.now(),
+                }
+                set(state => ({ messages: [...state.messages, notifyMsg] }))
+                break
+              case 'plan_update':
+                // Plan updates are handled by PlanTimeline component re-fetching
+                break
+            }
+          } catch {
+            // ignore malformed messages
+          }
+        }
+
+        ws.onclose = () => {
+          set({ wsConnected: false })
+          // Reconnect after 3 seconds
+          reconnectTimer = setTimeout(connect, 3000)
+        }
+
+        ws.onerror = () => {
+          ws?.close()
+        }
+      } catch {
+        // WebSocket not supported or connection failed
+        reconnectTimer = setTimeout(connect, 5000)
+      }
+    }
+
+    connect()
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+      if (reconnectTimer) clearTimeout(reconnectTimer)
+      ws?.close()
+    })
+  },
+
+  playTTS: (text: string) => {
+    // First try server-side TTS
+    apiTTS(text).then(result => {
+      if (result.audioUrl) {
+        const audio = new Audio(result.audioUrl)
+        audio.play().catch(() => {})
+        return
+      }
+    }).catch(() => {})
+
+    // Fallback: use browser's built-in speech synthesis
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = 'zh-CN'
+      utterance.rate = 1.0
+      window.speechSynthesis.speak(utterance)
+    }
   },
 }))

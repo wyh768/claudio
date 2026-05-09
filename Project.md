@@ -96,13 +96,34 @@
 ### Step 8 — UI 优化与 PWA ✅ 已完成
 - 复古终端电台风格 + 虚线边框 + CRT 效果 + PWA 支持
 
-### 第二阶段功能
-- Fish Audio 语音合成（TTS）
-- 语音输入（麦克风按钮）
-- node-cron 定时调度（自动播放）
-- WebSocket 实时状态同步
-- 偏好设置页
+### 第二阶段功能 ✅ 已完成
+- WebSocket 实时状态同步（`server/src/ws.ts` + 前端 playerStore）
+- node-cron 定时调度（`server/src/services/scheduler.ts`）
+  - 每天 07:00 自动生成今日音乐计划
+  - 5 个时段自动触发播放建议（07:30/09:00/12:00/18:00/22:30）
+  - 通过 WebSocket 推送调度通知
+- Fish Audio TTS 语音合成（`server/src/services/tts.ts` + `server/src/routes/tts.ts`）
+  - POST /api/tts — 文字转语音
+  - GET /api/tts/file/:filename — 获取语音文件
+  - 前端播放语音按钮 + 浏览器 speechSynthesis 降级
+- 语音输入（浏览器 Web Speech API / SpeechRecognition）
+  - MIC 按钮实现：点击开始/停止录音
+  - 语音识别自动发送消息
+  - 录音状态指示（红色脉冲动画）
+  - 兼容性检测（不支持时禁用按钮）
+- 偏好设置页（`frontend/src/components/SettingsPanel.tsx`）
+  - 喜欢的歌手/风格（可添加/删除）
+  - 语言偏好（中文/英文/日文/韩文开关）
+  - BPM 偏好（早晨/学习/夜晚）
+  - 场景关键词设置
+  - 喜欢/不喜欢统计
+  - 后端 PUT /api/preferences — 更新偏好
 - 移动端适配完善
+  - 底部导航栏（RADIO / AGENT / PREFS 三标签切换）
+  - 触摸友好按钮尺寸（min 44px）
+  - 输入框防缩放（font-size: 16px）
+  - 横屏模式优化（禁用 CRT 效果）
+  - 安全区域适配完善
 
 ### 第三阶段功能
 - 飞书日程接入
@@ -175,4 +196,4 @@
 | CLAUDE_MODEL | ✅ | glm-5.1 |
 | QQ_MUSIC_COOKIE | ✅ | VIP 账号 |
 | OPENWEATHER_API_KEY | ✅ | 已配置（key 激活中，约需 2 小时） |
-| FISH_AUDIO_API_KEY | ❌ | 未配置 |
+| FISH_AUDIO_API_KEY | ❌ | 未配置（TTS 使用浏览器 speechSynthesis 降级） |

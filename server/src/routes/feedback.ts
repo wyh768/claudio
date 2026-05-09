@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { getState } from '../store/state'
-import { addLike, addDislike, addHistory, getPreferences } from '../store/preferences'
+import { addLike, addDislike, addHistory, getPreferences, updatePreferences } from '../store/preferences'
 
 const router = Router()
 
@@ -33,6 +33,20 @@ router.post('/feedback', (req, res) => {
 
 router.get('/preferences', (_req, res) => {
   res.json(getPreferences())
+})
+
+// PUT /api/preferences — update preferences
+router.put('/preferences', (req, res) => {
+  const updates = req.body
+  if (!updates || typeof updates !== 'object') {
+    return res.status(400).json({ error: 'Request body must be an object' })
+  }
+  try {
+    const updated = updatePreferences(updates)
+    res.json(updated)
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to update preferences', detail: err.message })
+  }
 })
 
 export default router

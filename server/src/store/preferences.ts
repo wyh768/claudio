@@ -62,7 +62,15 @@ export function getPreferences(): Preferences {
     return { ...defaultPrefs }
   }
   try {
-    return JSON.parse(fs.readFileSync(PREFS_FILE, 'utf-8'))
+    const raw = JSON.parse(fs.readFileSync(PREFS_FILE, 'utf-8'))
+    // Merge with defaults so missing fields get default values
+    return {
+      ...defaultPrefs,
+      ...raw,
+      preferredBPM: { ...defaultPrefs.preferredBPM, ...(raw.preferredBPM || {}) },
+      scenePreferences: { ...defaultPrefs.scenePreferences, ...(raw.scenePreferences || {}) },
+      languagePreference: { ...defaultPrefs.languagePreference, ...(raw.languagePreference || {}) },
+    }
   } catch {
     return { ...defaultPrefs }
   }
@@ -146,4 +154,34 @@ export function addHistory(song: Song, scene = 'unknown', mood = '', feedback: '
   ensureDataDir()
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(trimmed, null, 2), 'utf-8')
   return trimmed
+}
+
+export function updatePreferences(updates: Partial<Preferences>): Preferences {
+  const prefs = getPreferences()
+
+  // Only update allowed fields
+  if (updates.favoriteArtists && Array.isArray(updates.favoriteArtists)) {
+    prefs.favoriteArtists = updates.favoriteArtists
+  }
+  if (updates.dislikedArtists && Array.isArray(updates.dislikedArtists)) {
+    prefs.dislikedArtists = updates.dislikedArtists
+  }
+  if (updates.favoriteGenres && Array.isArray(updates.favoriteGenres)) {
+    prefs.favoriteGenres = updates.favoriteGenres
+  }
+  if (updates.dislikedGenres && Array.isArray(updates.dislikedGenres)) {
+    prefs.dislikedGenres = updates.dislikedGenres
+  }
+  if (updates.preferredBPM && typeof updates.preferredBPM === 'object') {
+    prefs.preferredBPM = { ...prefs.preferredBPM, ...updates.preferredBPM }
+  }
+  if (updates.scenePreferences && typeof updates.scenePreferences === 'object') {
+    prefs.scenePreferences = { ...prefs.scenePreferences, ...updates.scenePreferences }
+  }
+  if (updates.languagePreference && typeof updates.languagePreference === 'object') {
+    prefs.languagePreference = { ...prefs.languagePreference, ...updates.languagePreference }
+  }
+
+  writePreferences(prefs)
+  return prefs
 }

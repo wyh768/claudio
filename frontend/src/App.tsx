@@ -1,9 +1,33 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, Component } from 'react'
 import { PlayerCard } from './components/PlayerCard'
 import { AgentChat } from './components/AgentChat'
 import { WeatherCard } from './components/WeatherCard'
 import { PlanTimeline } from './components/PlanTimeline'
+import { SettingsPanel } from './components/SettingsPanel'
 import { usePlayerStore } from './store/playerStore'
+
+// Error Boundary to prevent full app crash
+interface EBState { hasError: boolean; error: string }
+class ErrorBoundary extends Component<{children: React.ReactNode}, EBState> {
+  state: EBState = { hasError: false, error: '' }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error: error.message }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="dashed-card-sm p-4 bg-red-500/10 text-red-300 m-2">
+          <span className="label-tag text-red-400/80">error</span>
+          <p className="font-terminal text-xs mt-2">{this.state.error}</p>
+          <button onClick={() => this.setState({ hasError: false, error: '' })} className="dashed-card-sm px-3 py-1 text-red-400 font-terminal text-xs mt-2 hover:bg-red-500/10">
+            RETRY
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 function App() {
   const [serverStatus, setServerStatus] = useState<string>('checking...')
@@ -12,9 +36,12 @@ function App() {
   const isPlaying = usePlayerStore(s => s.isPlaying)
   const reason = usePlayerStore(s => s.reason)
   const volume = usePlayerStore(s => s.volume)
+  const activeTab = usePlayerStore(s => s.activeTab)
+  const wsConnected = usePlayerStore(s => s.wsConnected)
 
   useEffect(() => {
     usePlayerStore.getState().initFromServer()
+    usePlayerStore.getState().initWebSocket()
   }, [])
 
   useEffect(() => {
@@ -120,7 +147,7 @@ function App() {
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${serverStatus === 'ok' ? 'bg-green-400 glow-green' : 'bg-red-400'}`} />
           <span className="font-terminal text-xs text-zinc-500">
-            {serverStatus === 'ok' ? 'ONLINE' : 'OFFLINE'}
+            {wsConnected ? 'WS' : serverStatus === 'ok' ? 'ONLINE' : 'OFFLINE'}
           </span>
         </div>
       </header>
@@ -141,18 +168,59 @@ function App() {
         )}
       </div>
 
-      {/* Main Content */}
+      {/* Main Content — Tab Panels */}
       <main className="flex-1 overflow-y-auto px-2 py-3 max-w-lg mx-auto w-full space-y-3 safe-bottom">
-        <WeatherCard />
-        <PlayerCard />
-        <PlanTimeline />
-        <AgentChat />
+        {activeTab === 'player' && (
+          <ErrorBoundary>
+            <WeatherCard />
+            <PlayerCard />
+            <PlanTimeline />
+          </ErrorBoundary>
+        )}
+        {activeTab === 'chat' && (
+          <ErrorBoundary>
+            <AgentChat />
+          </ErrorBoundary>
+        )}
+        {activeTab === 'settings' && (
+          <ErrorBoundary>
+            <SettingsPanel />
+          </ErrorBoundary>
+        )}
       </main>
 
-      {/* Footer */}
-      <footer className="px-4 py-2 text-center border-t border-dashed border-zinc-800/30">
-        <p className="font-terminal text-xs text-zinc-600">CLAUDIO v0.2 // retro terminal radio</p>
-      </footer>
+      {/* Bottom Tab Bar */}
+      <nav className="border-t border-dashed border-zinc-800/30 bg-zinc-950/80 safe-bottom">
+        <div className="flex items-center justify-around max-w-lg mx-auto">
+          <button
+            onClick={() => usePlayerStore.getState().setActiveTab('player')}
+            className={`flex-1 py-3 flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === 'player' ? 'text-orange-400 glow-orange' : 'text-zinc-500 hover:text-zinc-300'
+            }`}
+          >
+            <span className="font-terminal text-lg">♪</span>
+            <span className="font-terminal text-[10px]">RADIO</span>
+          </button>
+          <button
+            onClick={() => usePlayerStore.getState().setActiveTab('chat')}
+            className={`flex-1 py-3 flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === 'chat' ? 'text-green-400 glow-green' : 'text-zinc-500 hover:text-zinc-300'
+            }`}
+          >
+            <span className="font-terminal text-lg">◉</span>
+            <span className="font-terminal text-[10px]">AGENT</span>
+          </button>
+          <button
+            onClick={() => usePlayerStore.getState().setActiveTab('settings')}
+            className={`flex-1 py-3 flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === 'settings' ? 'text-yellow-400 glow-yellow' : 'text-zinc-500 hover:text-zinc-300'
+            }`}
+          >
+            <span className="font-terminal text-lg">⚙</span>
+            <span className="font-terminal text-[10px]">PREFS</span>
+          </button>
+        </div>
+      </nav>
     </div>
   )
 }

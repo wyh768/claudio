@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { getState, play, pause, next, prev, setVolume } from '../store/state'
+import { broadcastNowPlaying, broadcastQueue } from '../ws'
 
 const router = Router()
 
@@ -20,6 +21,7 @@ router.get('/now', (_req, res) => {
 router.post('/play', (req, res) => {
   const { songId } = req.body || {}
   const state = play(songId)
+  broadcastNowPlaying(state.currentSong, state.isPlaying, state.reason)
   res.json({
     isPlaying: state.isPlaying,
     song: state.currentSong,
@@ -31,6 +33,7 @@ router.post('/play', (req, res) => {
 // POST /api/pause — pause current song
 router.post('/pause', (_req, res) => {
   const state = pause()
+  broadcastNowPlaying(state.currentSong, state.isPlaying)
   res.json({
     isPlaying: state.isPlaying,
     song: state.currentSong,
@@ -41,6 +44,7 @@ router.post('/pause', (_req, res) => {
 // POST /api/next — switch to next song in queue
 router.post('/next', (_req, res) => {
   const state = next()
+  broadcastNowPlaying(state.currentSong, state.isPlaying, state.reason)
   res.json({
     isPlaying: state.isPlaying,
     song: state.currentSong,
@@ -52,6 +56,7 @@ router.post('/next', (_req, res) => {
 // POST /api/prev — switch to previous song in queue
 router.post('/prev', (_req, res) => {
   const state = prev()
+  broadcastNowPlaying(state.currentSong, state.isPlaying, state.reason)
   res.json({
     isPlaying: state.isPlaying,
     song: state.currentSong,
