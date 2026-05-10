@@ -4,7 +4,12 @@ import { AgentChat } from './components/AgentChat'
 import { WeatherCard } from './components/WeatherCard'
 import { PlanTimeline } from './components/PlanTimeline'
 import { SettingsPanel } from './components/SettingsPanel'
+import { SceneMode } from './components/SceneMode'
+import { MusicProfile } from './components/MusicProfile'
+import { WeeklyReport } from './components/WeeklyReport'
+import { PlaylistView } from './components/PlaylistView'
 import { usePlayerStore } from './store/playerStore'
+import { detectEmotion } from './api/client'
 
 // Error Boundary to prevent full app crash
 interface EBState { hasError: boolean; error: string }
@@ -38,10 +43,14 @@ function App() {
   const volume = usePlayerStore(s => s.volume)
   const activeTab = usePlayerStore(s => s.activeTab)
   const wsConnected = usePlayerStore(s => s.wsConnected)
+  const emotion = usePlayerStore(s => s.emotion)
+  const activeScene = usePlayerStore(s => s.activeScene)
+  const scenes = usePlayerStore(s => s.scenes)
 
   useEffect(() => {
     usePlayerStore.getState().initFromServer()
     usePlayerStore.getState().initWebSocket()
+    usePlayerStore.getState().loadScenes()
   }, [])
 
   useEffect(() => {
@@ -153,9 +162,19 @@ function App() {
       </header>
 
       {/* Scene + Status Bar */}
-      <div className="mx-2 mt-2 dashed-card-sm px-4 py-2 flex items-center gap-4 bg-zinc-900/30">
+      <div className="mx-2 mt-2 dashed-card-sm px-4 py-2 flex items-center gap-4 bg-zinc-900/30 overflow-x-auto">
         <span className="label-tag text-orange-400/80">scene</span>
-        <span className="font-terminal text-sm text-zinc-300 glow-yellow">{sceneLabel}</span>
+        <span className="font-terminal text-sm text-zinc-300 glow-yellow">
+          {activeScene ? (scenes.find(s => s.id === activeScene)?.icon || '') + ' ' + (scenes.find(s => s.id === activeScene)?.name || sceneLabel) : sceneLabel}
+        </span>
+        {emotion && emotion.emotion !== 'neutral' && (
+          <>
+            <span className="text-zinc-600 font-terminal text-xs">◇</span>
+            <span className="font-terminal text-xs text-purple-300">
+              {emotion.description} {Math.round(emotion.confidence * 100)}%
+            </span>
+          </>
+        )}
         <span className="text-zinc-600 font-terminal text-xs">◇</span>
         <span className="font-terminal text-xs text-zinc-400">
           {now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
@@ -175,6 +194,7 @@ function App() {
             <WeatherCard />
             <PlayerCard />
             <PlanTimeline />
+            <SceneMode />
           </ErrorBoundary>
         )}
         {activeTab === 'chat' && (
@@ -182,8 +202,15 @@ function App() {
             <AgentChat />
           </ErrorBoundary>
         )}
+        {activeTab === 'playlist' && (
+          <ErrorBoundary>
+            <PlaylistView />
+          </ErrorBoundary>
+        )}
         {activeTab === 'settings' && (
           <ErrorBoundary>
+            <MusicProfile />
+            <WeeklyReport />
             <SettingsPanel />
           </ErrorBoundary>
         )}
@@ -209,6 +236,15 @@ function App() {
           >
             <span className="font-terminal text-lg">◉</span>
             <span className="font-terminal text-[10px]">AGENT</span>
+          </button>
+          <button
+            onClick={() => usePlayerStore.getState().setActiveTab('playlist')}
+            className={`flex-1 py-3 flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === 'playlist' ? 'text-purple-400' : 'text-zinc-500 hover:text-zinc-300'
+            }`}
+          >
+            <span className="font-terminal text-lg">♫</span>
+            <span className="font-terminal text-[10px]">PLAYLIST</span>
           </button>
           <button
             onClick={() => usePlayerStore.getState().setActiveTab('settings')}

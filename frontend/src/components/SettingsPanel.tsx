@@ -261,7 +261,7 @@ export function SettingsPanel() {
 
       {/* Version */}
       <div className="text-center py-2">
-        <p className="font-terminal text-xs text-zinc-600">CLAUDIO v0.3 // phase 2</p>
+        <p className="font-terminal text-xs text-zinc-600">CLAUDIO v0.4 // phase 3</p>
       </div>
     </div>
   )

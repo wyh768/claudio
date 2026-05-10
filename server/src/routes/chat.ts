@@ -2,6 +2,8 @@ import { Router } from 'express'
 import { askClaude, executeActions } from '../services/claude'
 import { broadcastNowPlaying, broadcastAgentReply, broadcastQueue } from '../ws'
 import { synthesize } from '../services/tts'
+import { detectEmotion } from '../services/emotion'
+import { storeConversationContext } from '../services/vector'
 
 const router = Router()
 
@@ -24,7 +26,18 @@ router.post('/chat', async (req, res) => {
     }
     broadcastAgentReply(enriched.reply || '', enriched.reason)
 
-    res.json(enriched)
+    // Detect emotion from user message
+    const emotionResult = detectEmotion(message)
+
+    // Store conversation context in vector DB (non-blocking)
+    storeConversationContext(
+      message,
+      enriched.reply || '',
+      enriched.intent || 'unknown',
+      enriched.scene || 'unknown'
+    ).catch(() => {})
+
+    res.json({ ...enriched, emotion: emotionResult })
   } catch (err: any) {
     console.error('Chat error:', err.message)
     res.status(500).json({ error: 'Agent error', detail: err.message })

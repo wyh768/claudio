@@ -125,15 +125,50 @@
   - 横屏模式优化（禁用 CRT 效果）
   - 安全区域适配完善
 
-### 第三阶段功能
-- 飞书日程接入
-- UPnP / DLNA 播放
-- 情绪识别
-- 长期音乐画像
-- 每周音乐报告
-- 智能歌单创建
-- 多场景模式
-- 本地向量数据库记忆
+### 第三阶段功能 ✅ 已完成
+- 情绪识别（`server/src/services/emotion.ts`）
+  - 关键词规则 + 时间倾向的混合情绪检测
+  - 支持 10 种情绪：happy/sad/anxious/calm/excited/tired/focused/nostalgic/angry/neutral
+  - 情绪→音乐风格自动映射
+  - POST /api/emotion/detect + GET /api/emotion/list
+  - Agent buildContext 自动包含情绪检测结果
+  - 前端状态栏显示情绪指示器
+  - Chat 响应包含 emotion 字段
+  - Mock agent 支持 emotion_detect 意图
+- 长期音乐画像（`server/src/store/profile.ts` + `server/src/routes/profile.ts`）
+  - 自动从播放历史和偏好重建画像
+  - 统计：Top 歌手/风格/时段模式/情绪分布
+  - 总播放数/喜欢数/不喜欢数/唯一歌手数/日均播放
+  - GET /api/profile + POST /api/profile/rebuild
+  - Feedback 后自动触发 profile 重建
+  - 前端 MusicProfile 组件（统计卡片 + 进度条 + 标签云）
+- 每周音乐报告（`server/src/services/weekly.ts` + `server/src/routes/weekly.ts`）
+  - 周报：Top 歌手/风格/情绪/新发现/亮点/推荐
+  - GET /api/weekly + POST /api/weekly/generate
+  - 每周日 21:00 自动生成（scheduler cron）
+  - WebSocket 广播周报更新
+  - 前端 WeeklyReport 组件
+- 智能歌单创建（`server/src/services/playlist.ts` + `server/src/routes/playlist.ts`）
+  - 多策略搜索：自定义关键词 → 喜欢的歌手 → 风格+场景 → 情绪 → 场景 → 热门
+  - 自动过滤不喜欢的歌手
+  - POST /api/playlist/smart（scene/emotion/keyword/count/autoPlay）
+  - 前端 PlaylistView 组件（场景选择 + 关键词 + 生成歌单 + 播放列表）
+  - Agent 支持 smart_playlist action 和 create_smart_playlist 意图
+- 多场景模式（`server/src/store/scenes.ts` + `server/src/routes/scenes.ts`）
+  - 6 个预设场景：深度专注/健身/通勤/派对/冥想/睡前
+  - 自定义场景 CRUD（名称/图标/情绪/BPM/关键词/语言）
+  - GET/POST/PUT/DELETE /api/scenes
+  - 前端 SceneMode 组件（场景网格 + 激活状态 + 添加/删除自定义场景）
+  - 激活场景自动触发智能歌单
+- 本地向量数据库记忆（`server/src/services/vector.ts`）
+  - ChromaDB 可选集成（有内存回退）
+  - 存储对话上下文 + 偏好观察
+  - Agent buildContext 自动搜索相关记忆
+  - 搜索方式：ChromaDB 向量搜索 / 关键词匹配回退
+  - 非阻塞集成，ChromaDB 不可用时不影响功能
+- 前端新增 PLAYLIST 标签页
+- 状态栏显示活跃场景 + 情绪指示
+- 版本号更新至 v0.4
 
 ---
 

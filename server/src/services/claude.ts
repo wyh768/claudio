@@ -5,6 +5,9 @@ import { findPlayableSongs } from './music'
 import { addLike, addDislike, getPreferences, addHistory } from '../store/preferences'
 import { getWeather, mapWeatherToMood } from './weather'
 import { getTodayPlan } from '../store/plan'
+import { detectEmotion } from './emotion'
+import { createSmartPlaylist } from './playlist'
+import { getRelevantHistory, getPreferenceContext } from './vector'
 
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
 const CLAUDE_BASE_URL = process.env.CLAUDE_BASE_URL
@@ -52,9 +55,9 @@ const SYSTEM_PROMPT = `你是 Claudio，一个私人音乐 Agent。
   "memory_update": {}
 }
 
-intent 可选值：play_music, pause, next, query_playing, recommend, generate_playlist, save_preference, remove_preference, emotion_recommend, time_recommend, schedule_recommend, unknown
+intent 可选值：play_music, pause, next, query_playing, recommend, generate_playlist, save_preference, remove_preference, emotion_recommend, emotion_detect, time_recommend, schedule_recommend, create_smart_playlist, unknown
 
-scene 可选值：morning, study, work, exercise, commute, relax, sleep, party, focus, unknown
+scene 可选值：morning, study, work, exercise, commute, relax, sleep, party, focus, deep-focus, workout, meditation, unknown
 
 mood 描述推荐音乐的情绪倾向，如：calm_focus, bright_gentle, energetic, relaxing, warm
 
@@ -68,6 +71,8 @@ actions 是行动列表，每个行动格式：
 - { "type": "save_preference" }
 - { "type": "remove_preference" }
 - { "type": "generate_playlist", "payload": { "keyword": "风格关键词", "scene": "场景" } }
+- { "type": "smart_playlist", "payload": { "scene": "场景", "emotion": "情绪", "keyword": "关键词" } }
+- { "type": "detect_emotion" }
 
 reply 是对用户的中文回复。
 
@@ -101,12 +106,29 @@ export async function buildContext(message: string): Promise<string> {
 
   const planSummary = plan.slots.map(s => `${s.time} ${s.scene}（${s.keyword}）`).join('；')
 
+  const emotionCtx = detectEmotion(message)
+
+  // Search vector memory for relevant context
+  let memoryCtx = ''
+  try {
+    const relevantHistory = await getRelevantHistory(message, 3)
+    if (relevantHistory.length > 0) {
+      memoryCtx = `\n相关历史对话：${relevantHistory.join('；')}`
+    }
+    const prefContext = await getPreferenceContext(message, 2)
+    if (prefContext.length > 0) {
+      memoryCtx += `\n偏好记忆：${prefContext.join('；')}`
+    }
+  } catch { /* vector search is optional */ }
+
   return `当前时间：${dateStr} ${timeStr}（时段：${timePeriod}）
 当前播放：${state.currentSong ? `${state.currentSong.name} — ${state.currentSong.artist}` : '无'}
 播放状态：${state.isPlaying ? '播放中' : '暂停'}
 推荐理由：${state.reason}
 天气：${weatherCtx.summary}
 天气情绪倾向：${mapWeatherToMood(weatherCtx.data)}
+用户情绪检测：${emotionCtx.description}（${emotionCtx.emotion}，置信度 ${emotionCtx.confidence}）→ 音乐风格 ${emotionCtx.moodMapping}
+${memoryCtx}
 今日计划：${planSummary}
 用户偏好：${prefSummary}
 
@@ -235,6 +257,26 @@ export async function executeActions(claudeResult: any) {
         addDislike(current, claudeResult.scene || 'unknown')
         addHistory(current, claudeResult.scene || 'unknown', claudeResult.mood || '', 'dislike')
       }
+    } else if (action.type === 'smart_playlist') {
+      const scene = action.payload?.scene || claudeResult.scene || ''
+      const emotion = action.payload?.emotion || ''
+      const keyword = action.payload?.keyword || claudeResult.music_query || ''
+      try {
+        const songs = await createSmartPlaylist({ scene, emotion: emotion || undefined, keyword: keyword || undefined, count: 15 })
+        if (songs.length > 0) {
+          setQueue(songs)
+          const state = addAndPlay(songs[0])
+          song = state.currentSong
+          isPlaying = state.isPlaying
+          progress = state.progress
+          reason = state.reason
+        }
+      } catch (err: any) {
+        console.error('Smart playlist action error:', err.message)
+      }
+    } else if (action.type === 'detect_emotion') {
+      // Emotion is already detected in buildContext; this action confirms it to user
+      // No additional execution needed — emotion context is already in the response
     } else if (action.type === 'generate_playlist') {
       const keyword = action.payload?.keyword || claudeResult.music_query || ''
       const count = action.payload?.count || 10
@@ -420,6 +462,38 @@ function mockAskClaude(message: string) {
       actions: [{ type: 'search_music', payload: { keyword: '周杰伦' } }, { type: 'play' }],
       reply: '好的，给你放周杰伦的歌。',
       reason: '明确指定歌手，从周杰伦热门歌曲中选择。',
+      memory_update: {},
+    }
+  }
+
+  if (lower.includes('情緒') || lower.includes('心情') || lower.includes('感觉') || lower.includes('怎么样') || lower.includes('emotion') || lower.includes('mood') || lower.includes('how do i feel') || lower.includes('我现在')) {
+    const emotionResult = detectEmotion(message)
+    return {
+      intent: 'emotion_detect',
+      scene: 'unknown',
+      mood: emotionResult.moodMapping,
+      music_query: emotionResult.moodMapping.replace('_', ' '),
+      actions: [{ type: 'detect_emotion' }, { type: 'search_music', payload: { keyword: emotionResult.moodMapping.replace('_', ' ') } }, { type: 'play' }],
+      reply: `检测到你的情绪是「${emotionResult.description}」，置信度 ${Math.round(emotionResult.confidence * 100)}%。我给你推荐一些适合当前心情的音乐。`,
+      reason: `情绪识别：${emotionResult.description}，推荐 ${emotionResult.moodMapping} 风格音乐`,
+      memory_update: {},
+    }
+  }
+
+  if (lower.includes('智能歌单') || lower.includes('个性化歌单') || lower.includes('推荐歌单') || lower.includes('smart playlist') || lower.includes('帮我选') || lower.includes('随便听')) {
+    const emotionResult = detectEmotion(message)
+    const scene = lower.includes('学习') || lower.includes('专注') ? 'study'
+      : lower.includes('运动') || lower.includes('健身') ? 'exercise'
+      : lower.includes('睡前') || lower.includes('睡觉') ? 'sleep'
+      : ''
+    return {
+      intent: 'create_smart_playlist',
+      scene: scene || 'unknown',
+      mood: emotionResult.moodMapping,
+      music_query: '',
+      actions: [{ type: 'smart_playlist', payload: { scene, emotion: emotionResult.emotion, keyword: '' } }],
+      reply: `好的，让我根据你的听歌历史、偏好和当前心情，为你生成一份个性化歌单。`,
+      reason: '基于用户画像和情绪生成智能歌单',
       memory_update: {},
     }
   }

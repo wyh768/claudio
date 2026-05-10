@@ -11,8 +11,14 @@ import weatherRouter from './routes/weather'
 import planRouter from './routes/plan'
 import musicRouter from './routes/music'
 import ttsRouter from './routes/tts'
+import profileRouter from './routes/profile'
+import weeklyRouter from './routes/weekly'
+import playlistRouter from './routes/playlist'
+import scenesRouter from './routes/scenes'
+import emotionRouter from './routes/emotion'
 import { initWebSocket } from './ws'
 import { startScheduler } from './services/scheduler'
+import { initVectorStore } from './services/vector'
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') })
 dotenv.config()
@@ -31,6 +37,11 @@ app.use('/api', weatherRouter)
 app.use('/api', planRouter)
 app.use('/api', musicRouter)
 app.use('/api', ttsRouter)
+app.use('/api', profileRouter)
+app.use('/api', weeklyRouter)
+app.use('/api', playlistRouter)
+app.use('/api', scenesRouter)
+app.use('/api', emotionRouter)
 
 const server = createServer(app)
 
@@ -39,6 +50,9 @@ initWebSocket(server)
 
 // Start cron scheduler
 startScheduler()
+
+// Initialize vector store (non-blocking)
+initVectorStore().catch(() => {})
 
 server.listen(PORT, () => {
   console.log(`Claudio server running on http://localhost:${PORT}`)

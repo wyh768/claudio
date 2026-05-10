@@ -131,3 +131,107 @@ export async function updatePreferences(updates: Record<string, any>) {
   if (!res.ok) throw new Error(`preferences PUT: ${res.status}`)
   return res.json()
 }
+
+// ---- Phase 3 APIs ----
+
+// Emotion detection
+export async function detectEmotion(text: string) {
+  const res = await fetch(`${BASE}/emotion/detect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  if (!res.ok) throw new Error(`emotion/detect: ${res.status}`)
+  return res.json()
+}
+
+export async function getEmotionList() {
+  const res = await fetch(`${BASE}/emotion/list`)
+  if (!res.ok) throw new Error(`emotion/list: ${res.status}`)
+  return res.json()
+}
+
+// Music profile
+export async function getProfile() {
+  const res = await fetch(`${BASE}/profile`)
+  if (!res.ok) throw new Error(`profile: ${res.status}`)
+  return res.json()
+}
+
+export async function rebuildProfile() {
+  const res = await fetch(`${BASE}/profile/rebuild`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  })
+  if (!res.ok) throw new Error(`profile/rebuild: ${res.status}`)
+  return res.json()
+}
+
+// Weekly report
+export async function getWeeklyReport() {
+  const res = await fetch(`${BASE}/weekly`)
+  if (!res.ok) throw new Error(`weekly: ${res.status}`)
+  return res.json()
+}
+
+export async function generateWeeklyReport() {
+  const res = await fetch(`${BASE}/weekly/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  })
+  if (!res.ok) throw new Error(`weekly/generate: ${res.status}`)
+  return res.json()
+}
+
+// Smart playlist
+export async function createSmartPlaylist(options: {
+  scene?: string
+  emotion?: string
+  emotionText?: string
+  keyword?: string
+  count?: number
+  autoPlay?: boolean
+}) {
+  const res = await fetch(`${BASE}/playlist/smart`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(options),
+  })
+  if (!res.ok) throw new Error(`playlist/smart: ${res.status}`)
+  return res.json()
+}
+
+// Scenes
+export async function getScenes() {
+  const res = await fetch(`${BASE}/scenes`)
+  if (!res.ok) throw new Error(`scenes: ${res.status}`)
+  return res.json()
+}
+
+export async function addScene(scene: { name: string; icon?: string; mood?: string; bpmRange?: string; keywords?: string[]; languages?: string[] }) {
+  const res = await fetch(`${BASE}/scenes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(scene),
+  })
+  if (!res.ok) throw new Error(`scenes POST: ${res.status}`)
+  return res.json()
+}
+
+export async function updateScene(id: string, updates: Record<string, any>) {
+  const res = await fetch(`${BASE}/scenes/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  })
+  if (!res.ok) throw new Error(`scenes PUT: ${res.status}`)
+  return res.json()
+}
+
+export async function deleteScene(id: string) {
+  const res = await fetch(`${BASE}/scenes/${id}`, {
+    method: 'DELETE',
+  })
+  if (!res.ok) throw new Error(`scenes DELETE: ${res.status}`)
+  return res.json()
+}

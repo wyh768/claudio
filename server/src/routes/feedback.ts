@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { getState } from '../store/state'
 import { addLike, addDislike, addHistory, getPreferences, updatePreferences } from '../store/preferences'
+import { rebuildProfile } from '../store/profile'
+import { storePreferenceObservation } from '../services/vector'
 
 const router = Router()
 
@@ -26,6 +28,17 @@ router.post('/feedback', (req, res) => {
   }
 
   addHistory(song, scene || 'unknown', '', feedback)
+
+  // Trigger profile rebuild after feedback (async, non-blocking)
+  setImmediate(() => {
+    try { rebuildProfile() } catch { /* ignore rebuild errors */ }
+  })
+
+  // Store preference observation in vector DB (non-blocking)
+  storePreferenceObservation(
+    `${feedback === 'like' ? '喜欢' : '不喜欢'} ${song.name} — ${song.artist}（场景：${scene || 'unknown'}）`,
+    `feedback: ${feedback}, scene: ${scene || 'unknown'}`
+  ).catch(() => {})
 
   const prefs = getPreferences()
   res.json({ ok: true, preferences: prefs })

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { mockSongs, getMockResponse } from '../mock/data'
-import { fetchNowPlaying, play as apiPlay, pause as apiPause, nextSong as apiNext, prevSong as apiPrev, chat as apiChat, feedback as apiFeedback, setVolume as apiSetVolume, synthesizeTTS as apiTTS } from '../api/client'
+import { fetchNowPlaying, play as apiPlay, pause as apiPause, nextSong as apiNext, prevSong as apiPrev, chat as apiChat, feedback as apiFeedback, setVolume as apiSetVolume, synthesizeTTS as apiTTS, getScenes, createSmartPlaylist as apiSmartPlaylist } from '../api/client'
 
 interface Song {
   id: string
@@ -20,6 +20,32 @@ interface ChatMessage {
   timestamp: number
 }
 
+interface EmotionState {
+  emotion: string
+  confidence: number
+  moodMapping: string
+  description: string
+}
+
+interface WeeklyReportData {
+  weekStart: string
+  weekEnd: string
+  totalPlays: number
+  topArtists: { name: string; plays: number }[]
+  highlights: string[]
+}
+
+interface SceneMode {
+  id: string
+  name: string
+  icon: string
+  mood: string
+  bpmRange: string
+  keywords: string[]
+  languages: string[]
+  isPreset: boolean
+}
+
 interface PlayerStore {
   currentSong: Song | null
   isPlaying: boolean
@@ -30,7 +56,11 @@ interface PlayerStore {
   messages: ChatMessage[]
   isThinking: boolean
   wsConnected: boolean
-  activeTab: 'player' | 'chat' | 'settings'
+  activeTab: 'player' | 'chat' | 'playlist' | 'settings'
+  emotion: EmotionState | null
+  activeScene: string
+  scenes: SceneMode[]
+  weeklyReport: WeeklyReportData | null
 
   initFromServer: () => Promise<void>
   play: () => Promise<void>
@@ -46,6 +76,9 @@ interface PlayerStore {
   setActiveTab: (tab: 'player' | 'chat' | 'settings') => void
   initWebSocket: () => void
   playTTS: (text: string) => void
+  setActiveScene: (sceneId: string) => void
+  loadScenes: () => Promise<void>
+  triggerSmartPlaylist: (opts?: { scene?: string; emotion?: string; keyword?: string }) => Promise<void>
 }
 
 export const usePlayerStore = create<PlayerStore>((set, get) => ({
@@ -67,6 +100,10 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   isThinking: false,
   wsConnected: false,
   activeTab: 'player',
+  emotion: null,
+  activeScene: '',
+  scenes: [],
+  weeklyReport: null,
 
   initFromServer: async () => {
     try {
@@ -201,6 +238,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
         messages: [...state.messages, agentMessage],
         isThinking: false,
         reason: result.reason || state.reason,
+        ...(result.emotion ? { emotion: result.emotion } : {}),
         ...(result.song ? {
           currentSong: result.song,
           isPlaying: result.isPlaying ?? true,
@@ -374,6 +412,41 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       utterance.lang = 'zh-CN'
       utterance.rate = 1.0
       window.speechSynthesis.speak(utterance)
+    }
+  },
+
+  setActiveScene: (sceneId: string) => {
+    set({ activeScene: sceneId })
+  },
+
+  loadScenes: async () => {
+    try {
+      const data = await getScenes()
+      set({ scenes: data })
+    } catch {
+      // ignore
+    }
+  },
+
+  triggerSmartPlaylist: async (opts = {}) => {
+    try {
+      const result = await apiSmartPlaylist({
+        scene: opts.scene || get().activeScene || undefined,
+        emotion: opts.emotion || get().emotion?.emotion || undefined,
+        keyword: opts.keyword || undefined,
+        autoPlay: true,
+      })
+      if (result.songs && result.songs.length > 0) {
+        set({
+          queue: result.songs,
+          currentSong: result.song || result.songs[0],
+          isPlaying: result.isPlaying ?? true,
+          reason: result.reason || '智能歌单推荐',
+          progress: 0,
+        })
+      }
+    } catch {
+      // ignore
     }
   },
 }))

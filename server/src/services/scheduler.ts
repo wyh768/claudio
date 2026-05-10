@@ -2,6 +2,7 @@ import cron from 'node-cron'
 import { askClaude, executeActions } from './claude'
 import { getTodayPlan, savePlan } from '../store/plan'
 import { broadcastScheduleNotification, broadcastPlanUpdate } from '../ws'
+import { generateWeeklyReport } from './weekly'
 
 let schedulerStarted = false
 
@@ -55,5 +56,17 @@ export function startScheduler() {
     })
   }
 
-  console.log('[Scheduler] Cron jobs started (daily plan + 5 time slots)')
+  // Weekly report generation — every Sunday at 21:00
+  cron.schedule('0 21 * * 0', async () => {
+    console.log('[Scheduler] Generating weekly report...')
+    try {
+      const report = generateWeeklyReport()
+      broadcastPlanUpdate({ type: 'weekly_report', report })
+      console.log('[Scheduler] Weekly report generated and broadcasted')
+    } catch (err: any) {
+      console.error('[Scheduler] Weekly report generation failed:', err.message)
+    }
+  })
+
+  console.log('[Scheduler] Cron jobs started (daily plan + 5 time slots + weekly report)')
 }
