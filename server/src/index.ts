@@ -20,6 +20,7 @@ import { initWebSocket } from './ws'
 import { startScheduler } from './services/scheduler'
 import { initVectorStore } from './services/vector'
 
+dotenv.config({ path: path.resolve(process.cwd(), '.env') })
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') })
 dotenv.config()
 
@@ -42,6 +43,13 @@ app.use('/api', weeklyRouter)
 app.use('/api', playlistRouter)
 app.use('/api', scenesRouter)
 app.use('/api', emotionRouter)
+
+// Serve frontend static files in production
+const frontendDist = path.resolve(process.cwd(), '../frontend/dist')
+app.use(express.static(frontendDist))
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(frontendDist, 'index.html'))
+})
 
 const server = createServer(app)
 

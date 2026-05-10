@@ -73,7 +73,7 @@ interface PlayerStore {
   sendMessage: (msg: string) => void
   like: () => void
   dislike: () => Promise<void>
-  setActiveTab: (tab: 'player' | 'chat' | 'settings') => void
+  setActiveTab: (tab: 'player' | 'chat' | 'playlist' | 'settings') => void
   initWebSocket: () => void
   playTTS: (text: string) => void
   setActiveScene: (sceneId: string) => void

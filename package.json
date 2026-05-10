@@ -5,11 +5,45 @@
     "frontend",
     "server"
   ],
+  "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -n server,frontend -c blue,green \"npm run dev -w server\" \"npm run dev -w frontend\"",
-    "build": "npm run build -w frontend && npm run build -w server"
+    "build": "npm run build -w frontend && npm run build -w server",
+    "electron:dev": "npm run build && electron .",
+    "electron:build": "npm run build && electron-builder"
+  },
+  "build": {
+    "appId": "com.claudio.app",
+    "productName": "Claudio",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "server/dist/**/*",
+      "server/data/**/*",
+      "frontend/dist/**/*",
+      "frontend/public/**/*",
+      ".env",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "frontend/public/icon-192.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "frontend/public/icon-192.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.1.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.0.12"
   }
 }
